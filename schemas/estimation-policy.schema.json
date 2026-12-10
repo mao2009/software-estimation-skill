@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/software-estimation/estimation-policy.schema.json",
+  "title": "Software Estimation Policy",
+  "description": "Organization-independent policy for pricing and classifying a software estimate. Values are supplied by the user; the skill never invents them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "output_language",
+    "locale",
+    "currency",
+    "hourly_rate",
+    "tax_rate",
+    "rounding_increment",
+    "developer_profile",
+    "contingency_policy",
+    "maintenance_policy",
+    "minimum_charge",
+    "output_format",
+    "customer_item_classification"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "output_language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35,
+      "description": "BCP 47 language tag for display text. Independent of locale and currency."
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35,
+      "description": "BCP 47 locale used for number and date presentation. Independent of output_language."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency code."
+    },
+    "currency_minor_units": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 4,
+      "description": "Decimal places for the currency. When null, a built-in ISO 4217 table is used; unknown currencies must be resolved explicitly."
+    },
+    "hourly_rate": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "tax_rate": {
+      "$ref": "#/$defs/decimalOrNull",
+      "description": "Tax as a fraction, for example 0.10 for ten percent."
+    },
+    "rounding_increment": {
+      "$ref": "#/$defs/decimalOrNull",
+      "description": "Billing hours are rounded up to this increment."
+    },
+    "developer_profile": {
+      "enum": [
+        "existing_maintainer",
+        "standard_professional",
+        "unfamiliar_engineer",
+        "ai_assisted_engineer"
+      ]
+    },
+    "developer_profile_multipliers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/decimal"
+      }
+    },
+    "contingency_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "excluded_categories"],
+      "properties": {
+        "mode": {
+          "enum": ["risk_based", "fixed_rate", "none"]
+        },
+        "default_rate": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "min_rate": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "max_rate": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "risk_severity_weights": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/decimal"
+          }
+        },
+        "excluded_categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "Activities that belong to base effort and must never be charged again as contingency."
+        }
+      }
+    },
+    "maintenance_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "billing_rule",
+        "request_kind_classification",
+        "minimum_charge_applies_to"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "included_hours_per_request": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "billing_rule": {
+          "enum": ["included_only", "excess_hourly", "all_hourly"]
+        },
+        "overtime_hourly_rate": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "request_kind_classification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maintenance", "incident", "enhancement", "undetermined"],
+          "properties": {
+            "maintenance": {
+              "$ref": "#/$defs/maintenanceClassification"
+            },
+            "incident": {
+              "$ref": "#/$defs/maintenanceClassification"
+            },
+            "enhancement": {
+              "$ref": "#/$defs/maintenanceClassification"
+            },
+            "undetermined": {
+              "$ref": "#/$defs/maintenanceClassification"
+            }
+          }
+        },
+        "minimum_charge_applies_to": {
+          "enum": ["chargeable_only", "all"]
+        }
+      }
+    },
+    "minimum_charge": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "output_format": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["markdown", "json", "email"]
+      }
+    },
+    "customer_item_classification": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Maps internal work-item categories to customer-facing groups. Never contains customer-confidential values in a public repository."
+    },
+    "unresolved_settings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "decimal": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "description": "Exact decimal encoded as a string to avoid binary floating-point error."
+    },
+    "decimalOrNull": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/decimal"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "maintenanceClassification": {
+      "enum": ["included", "chargeable", "undetermined", "not_applicable"]
+    }
+  }
+}
