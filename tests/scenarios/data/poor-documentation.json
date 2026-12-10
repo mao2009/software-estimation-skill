@@ -1,0 +1,25 @@
+{
+  "id": "poor-documentation",
+  "description": "Documentation is unreliable, so confidence is low; an optimistic confidence level is flagged.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/confidence/score",
+      "value": "0.30"
+    },
+    {
+      "op": "replace",
+      "path": "/confidence/level",
+      "value": "high"
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "warning_codes_include": [
+      "CONFIDENCE_MISMATCH"
+    ]
+  }
+}

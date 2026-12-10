@@ -1,0 +1,23 @@
+{
+  "id": "maintenance-covered",
+  "description": "A maintenance request covered by the contract, billed only for excess hours.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/maintenance_decision/request_kind",
+      "value": "maintenance"
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "included",
+    "included_hours": "2.00",
+    "chargeable_hours": "45.50",
+    "total_hours": "47.50",
+    "subtotal": "6825.00",
+    "tax": "682.50",
+    "total": "7507.50"
+  }
+}

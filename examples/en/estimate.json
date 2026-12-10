@@ -1,0 +1,651 @@
+{
+  "schema_version": "1.0.0",
+  "estimate_id": "EST-2026-001",
+  "case_id": "invoice-csv-export",
+  "status": "final",
+  "generated_at": "2026-12-10T00:00:00Z",
+  "input_language": "en",
+  "output_language": "en",
+  "locale": "en-US",
+  "developer_profile": "standard_professional",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Export the filtered invoice list as CSV",
+      "description": "Add a CSV export action to the invoice list. The export must respect the active filter and include invoice id, customer, amount, currency, and due date.",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "The exported rows match the rows visible under the active filter.",
+        "The header contains invoice id, customer, amount, currency, and due date.",
+        "Non-ASCII customer names survive the round trip."
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "title": "Filter invoices by an inclusive date range",
+      "description": "Add from/to date inputs to the invoice list.",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "Both bounds are inclusive.",
+        "An inverted range shows a validation message and performs no query."
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "title": "Excel-compatible encoding",
+      "description": "The customer asked for files that open correctly in Excel.",
+      "status": "provisional",
+      "acceptance_criteria": [
+        "A CSV with non-ASCII content opens with correct characters in the customer's Excel version."
+      ]
+    },
+    {
+      "id": "REQ-004",
+      "title": "Financial data permission check",
+      "description": "Only users with the finance role may export invoice data.",
+      "status": "confirmed",
+      "acceptance_criteria": [
+        "A user without the finance role receives 403.",
+        "The export is recorded in the audit log."
+      ]
+    }
+  ],
+  "scope": [
+    {
+      "id": "S-001",
+      "requirement_ids": ["REQ-001"],
+      "action": "new",
+      "description": "New CSV export endpoint and UI action for invoices."
+    },
+    {
+      "id": "S-002",
+      "requirement_ids": ["REQ-002"],
+      "action": "change",
+      "description": "Extend the existing invoice query with inclusive date bounds."
+    },
+    {
+      "id": "S-003",
+      "requirement_ids": ["REQ-004"],
+      "action": "reuse_no_change",
+      "description": "The existing finance-role guard and audit middleware already cover this route; verify only."
+    },
+    {
+      "id": "S-004",
+      "requirement_ids": ["REQ-003"],
+      "action": "change",
+      "description": "Add an encoding option if the customer's Excel version needs a BOM."
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "EX-001",
+      "description": "Native XLSX export with formatting and formulas.",
+      "rationale": "The request asks for CSV; XLSX is a separate feature.",
+      "requirement_ids": ["REQ-003"]
+    },
+    {
+      "id": "EX-002",
+      "description": "Scheduled or emailed exports.",
+      "rationale": "Not requested."
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "ASM-001",
+      "description": "The existing generic CSV writer can be reused with an encoding option.",
+      "impact_if_false": "Add about 4 hours of custom writer work.",
+      "validated": true
+    },
+    {
+      "id": "ASM-002",
+      "description": "Invoice fixtures exist in the integration test database.",
+      "impact_if_false": "Add about 3 hours to create and anonymize fixtures.",
+      "validated": false
+    },
+    {
+      "id": "ASM-003",
+      "description": "The finance-role guard is already applied to the invoice router.",
+      "impact_if_false": "Add about 2 hours of authorization work.",
+      "validated": true
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV-001",
+      "kind": "code",
+      "reference": "src/reporting/csv_writer.py",
+      "verified": true,
+      "summary": "Generic CSV writer with delimiter and encoding parameters; no invoice-specific logic.",
+      "level": "measured"
+    },
+    {
+      "id": "EV-002",
+      "kind": "runtime",
+      "reference": "manual run of the orders CSV export",
+      "verified": true,
+      "summary": "Orders export works end to end in the development environment.",
+      "level": "measured"
+    },
+    {
+      "id": "EV-003",
+      "kind": "document",
+      "reference": "docs/invoices.md",
+      "verified": false,
+      "summary": "Invoice field documentation exists but is partly outdated.",
+      "level": "qualitative"
+    },
+    {
+      "id": "EV-004",
+      "kind": "history",
+      "reference": "git log -- src/reporting",
+      "verified": true,
+      "summary": "Three recent changes touched the CSV writer, all small and reviewed.",
+      "level": "measured"
+    },
+    {
+      "id": "EV-005",
+      "kind": "code",
+      "reference": "src/auth/finance_guard.py",
+      "verified": true,
+      "summary": "Finance-role guard is applied to invoice routes and writes an audit entry.",
+      "level": "measured"
+    },
+    {
+      "id": "EV-006",
+      "kind": "test",
+      "reference": "tests/reporting/test_csv.py",
+      "verified": true,
+      "summary": "Twelve tests cover the orders CSV path; no invoice export tests exist.",
+      "level": "measured"
+    },
+    {
+      "id": "EV-007",
+      "kind": "expert_judgement",
+      "reference": "interview with the maintainer",
+      "verified": true,
+      "summary": "Invoice test data is known to be incomplete.",
+      "level": "qualitative"
+    },
+    {
+      "id": "EV-008",
+      "kind": "code",
+      "reference": "repository metrics",
+      "verified": true,
+      "summary": "About 48,000 lines across 320 files; the reporting module is about 900 lines.",
+      "level": "measured"
+    }
+  ],
+  "complexity_assessment": {
+    "measures": [
+      {
+        "id": "CM-001",
+        "factor": "codebase_size",
+        "value": "48000",
+        "unit": "LOC",
+        "kind": "measured",
+        "evidence_ids": ["EV-008"],
+        "rationale": "Repository metrics from the checked-out tree."
+      },
+      {
+        "id": "CM-002",
+        "factor": "related_code_size",
+        "value": "900",
+        "unit": "LOC",
+        "kind": "measured",
+        "evidence_ids": ["EV-008"],
+        "rationale": "Reporting module size."
+      },
+      {
+        "id": "CM-003",
+        "factor": "architecture",
+        "value": "layered web application; reporting isolated behind a service",
+        "kind": "qualitative",
+        "evidence_ids": ["EV-001"],
+        "rationale": "The reporting module has a narrow interface."
+      },
+      {
+        "id": "CM-004",
+        "factor": "module_dependencies",
+        "value": "medium",
+        "kind": "estimated",
+        "evidence_ids": ["EV-001", "EV-005"],
+        "rationale": "Reporting depends on invoice service, auth, and the audit log."
+      },
+      {
+        "id": "CM-005",
+        "factor": "cyclomatic_complexity",
+        "value": "12",
+        "unit": "branches in the invoice query path",
+        "kind": "measured",
+        "evidence_ids": ["EV-001"],
+        "rationale": "Manual count in the query builder."
+      },
+      {
+        "id": "CM-006",
+        "factor": "cognitive_complexity",
+        "value": "medium",
+        "kind": "qualitative",
+        "evidence_ids": ["EV-001"],
+        "rationale": "Filter composition and permission checks need care."
+      },
+      {
+        "id": "CM-007",
+        "factor": "data_transformation",
+        "value": "invoice entity to CSV row with date and amount formatting",
+        "kind": "estimated",
+        "evidence_ids": ["EV-003"],
+        "rationale": "Currency and date formatting are locale-sensitive."
+      },
+      {
+        "id": "CM-008",
+        "factor": "testability",
+        "value": "medium",
+        "kind": "estimated",
+        "evidence_ids": ["EV-006", "EV-007"],
+        "rationale": "Service tests exist, but invoice fixtures are incomplete."
+      },
+      {
+        "id": "CM-009",
+        "factor": "documentation",
+        "value": "partial",
+        "kind": "qualitative",
+        "evidence_ids": ["EV-003"],
+        "rationale": "Invoice documentation is outdated."
+      },
+      {
+        "id": "CM-010",
+        "factor": "build_runtime_environment",
+        "value": "Python 3.12, pytest, SQLite development database",
+        "kind": "measured",
+        "evidence_ids": ["EV-002"],
+        "rationale": "The environment runs locally."
+      }
+    ]
+  },
+  "cognitive_effort": {
+    "activities": [
+      {
+        "id": "CA-001",
+        "activity": "code_discovery",
+        "hours": "3.00",
+        "driver": "900-line reporting module plus invoice service",
+        "rationale": "Locate the writer, query builder, router, and tests.",
+        "evidence_ids": ["EV-001", "EV-008"],
+        "related_requirements": ["REQ-001", "REQ-002"]
+      },
+      {
+        "id": "CA-002",
+        "activity": "code_comprehension",
+        "hours": "4.00",
+        "driver": "CSV writer and invoice query path",
+        "rationale": "Understand filter composition and encoding behavior.",
+        "evidence_ids": ["EV-001"],
+        "related_requirements": ["REQ-001", "REQ-002"]
+      },
+      {
+        "id": "CA-003",
+        "activity": "domain_understanding",
+        "hours": "3.00",
+        "driver": "invoice fields and finance rules",
+        "rationale": "Clarify which fields are financially sensitive.",
+        "evidence_ids": ["EV-003"],
+        "related_requirements": ["REQ-001", "REQ-004"]
+      },
+      {
+        "id": "CA-004",
+        "activity": "historical_investigation",
+        "hours": "1.50",
+        "driver": "recent CSV changes",
+        "rationale": "Check for prior encoding fixes and regressions.",
+        "evidence_ids": ["EV-004"],
+        "related_requirements": ["REQ-001"]
+      },
+      {
+        "id": "CA-005",
+        "activity": "data_model_understanding",
+        "hours": "2.00",
+        "driver": "invoice entity and report DTO",
+        "rationale": "Map entity fields to CSV columns without leaking internal ids.",
+        "evidence_ids": ["EV-003"],
+        "related_requirements": ["REQ-001", "REQ-002"]
+      },
+      {
+        "id": "CA-006",
+        "activity": "impact_analysis",
+        "hours": "3.00",
+        "driver": "permissions, reporting, tests",
+        "rationale": "Trace callers and audit behavior.",
+        "evidence_ids": ["EV-005", "EV-006"],
+        "related_requirements": ["REQ-001", "REQ-004"]
+      },
+      {
+        "id": "CA-007",
+        "activity": "design_decision_making",
+        "hours": "2.00",
+        "driver": "BOM handling and filter reuse",
+        "rationale": "Choose between a writer option and a response wrapper.",
+        "evidence_ids": ["EV-001", "EV-003"],
+        "related_requirements": ["REQ-001", "REQ-003"]
+      },
+      {
+        "id": "CA-008",
+        "activity": "debugging",
+        "hours": "1.50",
+        "driver": "encoding problems expected",
+        "rationale": "Investigate mojibake and line-ending issues.",
+        "evidence_ids": ["EV-002"],
+        "related_requirements": ["REQ-003"]
+      },
+      {
+        "id": "CA-009",
+        "activity": "verification",
+        "hours": "3.00",
+        "driver": "regression and Excel check",
+        "rationale": "Confirm existing exports are unchanged.",
+        "evidence_ids": ["EV-006"],
+        "related_requirements": ["REQ-001", "REQ-002", "REQ-003"]
+      }
+    ],
+    "total_hours": "23.00"
+  },
+  "work_items": [
+    {
+      "id": "WI-001",
+      "category": "code_discovery",
+      "title": "Locate reporting, invoice query, router, and tests",
+      "related_requirements": ["REQ-001", "REQ-002", "REQ-003", "REQ-004"],
+      "base_hours": "3.00",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-001.",
+      "evidence_ids": ["EV-001", "EV-008"]
+    },
+    {
+      "id": "WI-002",
+      "category": "code_comprehension",
+      "title": "Read the CSV writer and invoice query path",
+      "related_requirements": ["REQ-001", "REQ-002"],
+      "base_hours": "4.00",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-002.",
+      "evidence_ids": ["EV-001"]
+    },
+    {
+      "id": "WI-003",
+      "category": "domain_research",
+      "title": "Clarify invoice fields and finance rules",
+      "related_requirements": ["REQ-001", "REQ-004"],
+      "base_hours": "3.00",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-003.",
+      "evidence_ids": ["EV-003"]
+    },
+    {
+      "id": "WI-004",
+      "category": "history_investigation",
+      "title": "Review recent CSV changes",
+      "related_requirements": ["REQ-001"],
+      "base_hours": "1.50",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-004.",
+      "evidence_ids": ["EV-004"]
+    },
+    {
+      "id": "WI-005",
+      "category": "data_model_understanding",
+      "title": "Map invoice entity to report DTO",
+      "related_requirements": ["REQ-001", "REQ-002"],
+      "base_hours": "2.00",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-005.",
+      "evidence_ids": ["EV-003"]
+    },
+    {
+      "id": "WI-006",
+      "category": "impact_analysis",
+      "title": "Trace permissions, callers, and audit path",
+      "related_requirements": ["REQ-001", "REQ-004"],
+      "base_hours": "3.00",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-006.",
+      "evidence_ids": ["EV-005", "EV-006"]
+    },
+    {
+      "id": "WI-007",
+      "category": "design",
+      "title": "Design the export endpoint, filter, and encoding option",
+      "related_requirements": ["REQ-001", "REQ-002", "REQ-003"],
+      "base_hours": "2.00",
+      "contingency_hours": "0",
+      "rationale": "Derived from CA-007.",
+      "evidence_ids": ["EV-001", "EV-003"]
+    },
+    {
+      "id": "WI-008",
+      "category": "implementation",
+      "title": "Implement export endpoint, date filter, and encoding option",
+      "related_requirements": ["REQ-001", "REQ-002", "REQ-003"],
+      "base_hours": "8.00",
+      "contingency_hours": "2.00",
+      "rationale": "Endpoint, query bounds, CSV mapping, and BOM option.",
+      "evidence_ids": ["EV-001"]
+    },
+    {
+      "id": "WI-009",
+      "category": "unit_testing",
+      "title": "Unit tests for filter bounds and CSV mapping",
+      "related_requirements": ["REQ-001", "REQ-002"],
+      "base_hours": "4.00",
+      "contingency_hours": "0",
+      "rationale": "Boundary dates, empty result, currency and date formatting.",
+      "evidence_ids": ["EV-006"]
+    },
+    {
+      "id": "WI-010",
+      "category": "integration_testing",
+      "title": "Integration tests for export and permissions",
+      "related_requirements": ["REQ-001", "REQ-002", "REQ-004"],
+      "base_hours": "3.00",
+      "contingency_hours": "2.00",
+      "rationale": "Route, filter, 403 path, and audit entry.",
+      "evidence_ids": ["EV-005", "EV-006"]
+    },
+    {
+      "id": "WI-011",
+      "category": "regression_testing",
+      "title": "Regression tests for existing reports",
+      "related_requirements": ["REQ-001", "REQ-002", "REQ-004"],
+      "base_hours": "2.00",
+      "contingency_hours": "0",
+      "rationale": "Ensure the writer change does not alter orders export.",
+      "evidence_ids": ["EV-006"]
+    },
+    {
+      "id": "WI-012",
+      "category": "documentation",
+      "title": "Update invoice export documentation",
+      "related_requirements": ["REQ-001", "REQ-002"],
+      "base_hours": "1.50",
+      "contingency_hours": "0",
+      "rationale": "Columns, filter semantics, and permission note.",
+      "evidence_ids": ["EV-003"]
+    },
+    {
+      "id": "WI-013",
+      "category": "code_review",
+      "title": "Review the change",
+      "related_requirements": ["REQ-001", "REQ-002", "REQ-003", "REQ-004"],
+      "base_hours": "1.50",
+      "contingency_hours": "0",
+      "rationale": "Security-sensitive export.",
+      "evidence_ids": ["EV-005"]
+    },
+    {
+      "id": "WI-014",
+      "category": "reuse_verification",
+      "title": "Verify the existing finance guard and audit middleware",
+      "related_requirements": ["REQ-004"],
+      "base_hours": "1.00",
+      "contingency_hours": "0",
+      "rationale": "Existing functionality satisfies the requirement; verification only.",
+      "evidence_ids": ["EV-005"],
+      "reuse_of": "EV-005"
+    },
+    {
+      "id": "WI-015",
+      "category": "gui_report_validation",
+      "title": "Open the exported CSV in Excel and check non-ASCII data",
+      "related_requirements": ["REQ-001", "REQ-003"],
+      "base_hours": "2.00",
+      "contingency_hours": "1.50",
+      "rationale": "Customer acceptance depends on Excel rendering.",
+      "evidence_ids": ["EV-002"]
+    },
+    {
+      "id": "WI-016",
+      "category": "build",
+      "title": "Build and package the application",
+      "related_requirements": [],
+      "base_hours": "0.50",
+      "contingency_hours": "0",
+      "rationale": "Standard local build.",
+      "evidence_ids": ["EV-002"]
+    }
+  ],
+  "developer_profiles": [
+    {
+      "id": "DP-001",
+      "profile": "existing_maintainer",
+      "multiplier": "0.85",
+      "rationale": "Already knows the reporting module; lower discovery cost."
+    },
+    {
+      "id": "DP-002",
+      "profile": "standard_professional",
+      "multiplier": "1.00",
+      "rationale": "Baseline used for this estimate."
+    },
+    {
+      "id": "DP-003",
+      "profile": "unfamiliar_engineer",
+      "multiplier": "1.25",
+      "rationale": "Extra discovery and domain learning, capped to avoid charging the customer for a full onboarding."
+    },
+    {
+      "id": "DP-004",
+      "profile": "ai_assisted_engineer",
+      "multiplier": "0.90",
+      "rationale": "AI speeds up boilerplate and test writing, not comprehension or verification."
+    }
+  ],
+  "base_effort": {
+    "hours": "42.00",
+    "by_category": {
+      "code_discovery": "3.00",
+      "code_comprehension": "4.00",
+      "domain_research": "3.00",
+      "history_investigation": "1.50",
+      "data_model_understanding": "2.00",
+      "impact_analysis": "3.00",
+      "design": "2.00",
+      "implementation": "8.00",
+      "unit_testing": "4.00",
+      "integration_testing": "3.00",
+      "regression_testing": "2.00",
+      "documentation": "1.50",
+      "code_review": "1.50",
+      "reuse_verification": "1.00",
+      "gui_report_validation": "2.00",
+      "build": "0.50"
+    }
+  },
+  "contingency": {
+    "hours": "5.50",
+    "risk_factors": [
+      {
+        "id": "RISK-001",
+        "risk": "Excel BOM behavior differs between Excel versions",
+        "category": "specification_uncertainty",
+        "severity": "medium",
+        "additional_hours": "2.00",
+        "rationale": "REQ-003 is provisional; the customer has not confirmed the Excel version.",
+        "related_requirements": ["REQ-003"],
+        "related_work_items": ["WI-015"],
+        "overlap_justification": "Base work covers one Excel check; the buffer covers retesting across versions and adjusting the encoding option."
+      },
+      {
+        "id": "RISK-002",
+        "risk": "Invoice test fixtures are incomplete",
+        "category": "test_environment",
+        "severity": "medium",
+        "additional_hours": "2.00",
+        "rationale": "ASM-002 is not validated; fixtures may need anonymized data.",
+        "related_requirements": ["REQ-001"],
+        "related_work_items": ["WI-010"],
+        "overlap_justification": "Base integration testing assumes fixtures exist; the buffer covers creating them."
+      },
+      {
+        "id": "RISK-003",
+        "risk": "Permission edge cases for delegated finance roles",
+        "category": "external_system",
+        "severity": "medium",
+        "additional_hours": "1.50",
+        "rationale": "EV-005 confirms the main guard, but delegated roles are untested.",
+        "related_requirements": ["REQ-004"]
+      }
+    ]
+  },
+  "total_effort": {
+    "hours": "47.50"
+  },
+  "billing": {
+    "rounding_increment": "0.25",
+    "rounded_hours": "47.50",
+    "gross_amount": "5700.00",
+    "minimum_charge_applied": false
+  },
+  "hourly_rate": "120.00",
+  "currency": "USD",
+  "currency_minor_units": 2,
+  "tax_rate": "0.10",
+  "subtotal": "5700.00",
+  "tax": "570.00",
+  "total": "6270.00",
+  "maintenance_decision": {
+    "request_kind": "enhancement",
+    "classification": "chargeable",
+    "included_hours": "0",
+    "chargeable_hours": "47.50",
+    "applicable_hourly_rate": "120.00",
+    "rationale": "The request adds new behavior, so it is a chargeable enhancement rather than covered maintenance."
+  },
+  "confidence": {
+    "level": "medium",
+    "score": "0.65",
+    "rationale": "Existing code is well isolated, but the Excel requirement and fixture data are uncertain.",
+    "drivers": [
+      "Reusable CSV writer confirmed in code",
+      "No invoice-specific tests",
+      "Provisional Excel requirement",
+      "Incomplete invoice fixtures"
+    ]
+  },
+  "unresolved_questions": [
+    {
+      "id": "Q-001",
+      "question": "Does the customer's Excel version need a UTF-8 BOM, or would XLSX be acceptable?",
+      "owner": "customer",
+      "impact": "May change REQ-003 and add up to 4 hours of implementation or move the work to EX-001.",
+      "blocking": false,
+      "related_requirements": ["REQ-003"]
+    },
+    {
+      "id": "Q-002",
+      "question": "Which delegated finance roles may export invoice data?",
+      "owner": "security team",
+      "impact": "May change the permission matrix and integration tests.",
+      "blocking": false,
+      "related_requirements": ["REQ-004"]
+    }
+  ],
+  "notes": "Fictional example. All names, rates, and findings are invented."
+}

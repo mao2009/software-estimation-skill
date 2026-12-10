@@ -1,0 +1,84 @@
+{
+  "$schema": "../../schemas/estimation-policy.schema.json",
+  "schema_version": "1.0.0",
+  "output_language": "de",
+  "locale": "de-DE",
+  "currency": "EUR",
+  "currency_minor_units": 2,
+  "hourly_rate": "110.00",
+  "tax_rate": "0.19",
+  "rounding_increment": "0.25",
+  "developer_profile": "standard_professional",
+  "developer_profile_multipliers": {
+    "existing_maintainer": "0.85",
+    "standard_professional": "1.00",
+    "unfamiliar_engineer": "1.25",
+    "ai_assisted_engineer": "0.90"
+  },
+  "contingency_policy": {
+    "mode": "risk_based",
+    "default_rate": null,
+    "min_rate": "0",
+    "max_rate": "0.30",
+    "risk_severity_weights": {
+      "low": "0.02",
+      "medium": "0.05",
+      "high": "0.10",
+      "critical": "0.20"
+    },
+    "excluded_categories": [
+      "code_discovery",
+      "code_comprehension",
+      "domain_research",
+      "history_investigation",
+      "data_model_understanding",
+      "impact_analysis",
+      "code_review",
+      "unit_testing",
+      "integration_testing",
+      "regression_testing",
+      "verification"
+    ]
+  },
+  "maintenance_policy": {
+    "enabled": true,
+    "included_hours_per_request": "2.00",
+    "billing_rule": "excess_hourly",
+    "overtime_hourly_rate": "140.00",
+    "request_kind_classification": {
+      "maintenance": "included",
+      "incident": "included",
+      "enhancement": "chargeable",
+      "undetermined": "undetermined"
+    },
+    "minimum_charge_applies_to": "chargeable_only"
+  },
+  "minimum_charge": "0.00",
+  "output_format": [
+    "markdown",
+    "json",
+    "email"
+  ],
+  "customer_item_classification": {
+    "environment_setup": "Umgebung",
+    "code_discovery": "Analyse",
+    "code_comprehension": "Analyse",
+    "domain_research": "Analyse",
+    "history_investigation": "Analyse",
+    "data_model_understanding": "Analyse",
+    "impact_analysis": "Analyse",
+    "design": "Design",
+    "implementation": "Entwicklung",
+    "code_review": "Qualitätssicherung",
+    "unit_testing": "Qualitätssicherung",
+    "integration_testing": "Qualitätssicherung",
+    "regression_testing": "Qualitätssicherung",
+    "real_data_validation": "Qualitätssicherung",
+    "gui_report_validation": "Qualitätssicherung",
+    "documentation": "Dokumentation",
+    "build": "Umgebung",
+    "deployment": "Umgebung",
+    "reuse_verification": "Verifikation"
+  },
+  "unresolved_settings": []
+}

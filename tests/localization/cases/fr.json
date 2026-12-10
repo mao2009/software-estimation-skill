@@ -1,0 +1,31 @@
+{
+  "case_id": "localization-invoice-export",
+  "effort": {
+    "base_hours": "40.00",
+    "contingency_hours": "5.00"
+  },
+  "language": "fr",
+  "locale": "fr-FR",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Exporter la liste filtrée des factures en CSV",
+      "description": "Télécharger exactement les lignes affichées par le filtre actif."
+    },
+    {
+      "id": "REQ-002",
+      "title": "Filtrer les factures par une plage de dates inclusive",
+      "description": "Les dates de début et de fin sont incluses."
+    },
+    {
+      "id": "REQ-003",
+      "title": "Encodage compatible avec Excel",
+      "description": "Les noms de clients non ASCII doivent s'ouvrir correctement."
+    },
+    {
+      "id": "REQ-004",
+      "title": "Contrôle des droits sur les données financières",
+      "description": "Seul le rôle finance peut exporter."
+    }
+  ]
+}

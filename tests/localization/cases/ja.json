@@ -1,0 +1,31 @@
+{
+  "case_id": "localization-invoice-export",
+  "effort": {
+    "base_hours": "40.00",
+    "contingency_hours": "5.00"
+  },
+  "language": "ja",
+  "locale": "ja-JP",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "フィルタ済み請求書一覧のCSV出力",
+      "description": "現在のフィルタで表示されている行だけを出力する。"
+    },
+    {
+      "id": "REQ-002",
+      "title": "両端を含む日付範囲で請求書を絞り込む",
+      "description": "from と to の両方の日付を含める。"
+    },
+    {
+      "id": "REQ-003",
+      "title": "Excel互換の文字コード",
+      "description": "非ASCIIの顧客名が正しく開けること。"
+    },
+    {
+      "id": "REQ-004",
+      "title": "財務データの権限確認",
+      "description": "財務ロールのみ出力できること。"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "multiple-change-requests",
+  "description": "Two change requests in one estimate; a second requirement, work item and risk are added.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "add",
+      "path": "/requirements/-",
+      "value": {
+        "id": "REQ-005",
+        "title": "Second change request",
+        "status": "confirmed",
+        "acceptance_criteria": [
+          "The second export format is available."
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/work_items/-",
+      "value": {
+        "id": "WI-017",
+        "category": "implementation",
+        "title": "Implement the second change request",
+        "related_requirements": [
+          "REQ-005"
+        ],
+        "base_hours": "2.00",
+        "contingency_hours": "0.50",
+        "rationale": "Additional change request included in the same estimate.",
+        "evidence_ids": [
+          "EV-001"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/contingency/risk_factors/-",
+      "value": {
+        "id": "RISK-004",
+        "risk": "Second change request has unclear edge cases",
+        "category": "specification_uncertainty",
+        "severity": "medium",
+        "additional_hours": "0.50",
+        "rationale": "The second request is less specified than the first.",
+        "related_requirements": [
+          "REQ-005"
+        ],
+        "related_work_items": [
+          "WI-017"
+        ],
+        "overlap_justification": "The buffer covers clarification and rework beyond the base implementation."
+      }
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "50.00",
+    "subtotal": "6000.00",
+    "tax": "600.00",
+    "total": "6600.00"
+  }
+}

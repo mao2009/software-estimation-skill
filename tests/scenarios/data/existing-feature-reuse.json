@@ -1,0 +1,39 @@
+{
+  "id": "existing-feature-reuse",
+  "description": "A requirement is already satisfied by existing behavior: only reuse verification is counted.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/scope/0/action",
+      "value": "reuse_no_change"
+    },
+    {
+      "op": "replace",
+      "path": "/work_items/7/category",
+      "value": "reuse_verification"
+    },
+    {
+      "op": "add",
+      "path": "/work_items/7/reuse_of",
+      "value": "EV-001"
+    },
+    {
+      "op": "replace",
+      "path": "/work_items/7/related_requirements",
+      "value": [
+        "REQ-001"
+      ]
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "47.50",
+    "reuse_requirements": [
+      "REQ-001",
+      "REQ-004"
+    ]
+  }
+}

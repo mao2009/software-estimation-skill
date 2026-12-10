@@ -1,0 +1,900 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/software-estimation/estimate.schema.json",
+  "title": "Structured Software Estimate",
+  "description": "Language-independent estimate. Keys, IDs, enum codes and decimal strings are stable across languages; only display text is localized.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "estimate_id",
+    "case_id",
+    "status",
+    "input_language",
+    "output_language",
+    "locale",
+    "developer_profile",
+    "requirements",
+    "scope",
+    "exclusions",
+    "assumptions",
+    "evidence",
+    "complexity_assessment",
+    "cognitive_effort",
+    "work_items",
+    "developer_profiles",
+    "base_effort",
+    "contingency",
+    "total_effort",
+    "billing",
+    "hourly_rate",
+    "currency",
+    "currency_minor_units",
+    "tax_rate",
+    "subtotal",
+    "tax",
+    "total",
+    "maintenance_decision",
+    "confidence",
+    "unresolved_questions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "estimate_id": {
+      "$ref": "#/$defs/id"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "final"
+      ]
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "Optional ISO 8601 timestamp."
+    },
+    "input_language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35
+    },
+    "output_language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35
+    },
+    "developer_profile": {
+      "$ref": "#/$defs/developerProfile"
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    },
+    "scope": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/scopeItem"
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/exclusion"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/assumption"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "complexity_assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "measures"
+      ],
+      "properties": {
+        "measures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/complexityMeasure"
+          }
+        }
+      }
+    },
+    "cognitive_effort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activities",
+        "total_hours"
+      ],
+      "properties": {
+        "activities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/cognitiveActivity"
+          }
+        },
+        "total_hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        }
+      }
+    },
+    "work_items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/workItem"
+      }
+    },
+    "developer_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/developerProfileEntry"
+      }
+    },
+    "base_effort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hours",
+        "by_category"
+      ],
+      "properties": {
+        "hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "by_category": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/decimal"
+          }
+        }
+      }
+    },
+    "contingency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hours",
+        "risk_factors"
+      ],
+      "properties": {
+        "hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "risk_factors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/riskFactor"
+          }
+        }
+      }
+    },
+    "total_effort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hours"
+      ],
+      "properties": {
+        "hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        }
+      }
+    },
+    "billing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rounding_increment",
+        "rounded_hours",
+        "gross_amount",
+        "minimum_charge_applied"
+      ],
+      "properties": {
+        "rounding_increment": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "rounded_hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "gross_amount": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "minimum_charge_applied": {
+          "type": "boolean"
+        }
+      }
+    },
+    "hourly_rate": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "currency_minor_units": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tax_rate": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "subtotal": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "tax": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "total": {
+      "$ref": "#/$defs/decimalOrNull"
+    },
+    "maintenance_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_kind",
+        "classification",
+        "included_hours",
+        "chargeable_hours",
+        "applicable_hourly_rate",
+        "rationale"
+      ],
+      "properties": {
+        "request_kind": {
+          "$ref": "#/$defs/maintenanceRequestKind"
+        },
+        "classification": {
+          "$ref": "#/$defs/maintenanceClassification"
+        },
+        "included_hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "chargeable_hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "applicable_hourly_rate": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "score",
+        "rationale"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "score": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unresolved_questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/unresolvedQuestion"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+    },
+    "decimalOrNull": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/decimal"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "idRef": {
+      "$ref": "#/$defs/id"
+    },
+    "idRefList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "developerProfile": {
+      "enum": [
+        "existing_maintainer",
+        "standard_professional",
+        "unfamiliar_engineer",
+        "ai_assisted_engineer"
+      ]
+    },
+    "workCategory": {
+      "enum": [
+        "environment_setup",
+        "code_discovery",
+        "code_comprehension",
+        "domain_research",
+        "history_investigation",
+        "data_model_understanding",
+        "impact_analysis",
+        "design",
+        "implementation",
+        "code_review",
+        "unit_testing",
+        "integration_testing",
+        "regression_testing",
+        "real_data_validation",
+        "gui_report_validation",
+        "documentation",
+        "build",
+        "deployment",
+        "reuse_verification"
+      ]
+    },
+    "cognitiveActivityKind": {
+      "enum": [
+        "code_discovery",
+        "code_comprehension",
+        "domain_understanding",
+        "historical_investigation",
+        "data_model_understanding",
+        "impact_analysis",
+        "design_decision_making",
+        "debugging",
+        "verification"
+      ]
+    },
+    "complexityFactor": {
+      "enum": [
+        "codebase_size",
+        "related_code_size",
+        "architecture",
+        "module_dependencies",
+        "cyclomatic_complexity",
+        "cognitive_complexity",
+        "conditional_branching",
+        "nesting",
+        "data_structures",
+        "data_transformation",
+        "state_management",
+        "external_libraries",
+        "side_effects",
+        "testability",
+        "documentation",
+        "build_runtime_environment"
+      ]
+    },
+    "evidenceKind": {
+      "enum": [
+        "code",
+        "runtime",
+        "document",
+        "history",
+        "test",
+        "expert_judgement"
+      ]
+    },
+    "evidenceLevel": {
+      "enum": [
+        "measured",
+        "estimated",
+        "qualitative"
+      ]
+    },
+    "requirementStatus": {
+      "enum": [
+        "confirmed",
+        "provisional",
+        "unresolved"
+      ]
+    },
+    "scopeAction": {
+      "enum": [
+        "new",
+        "change",
+        "reuse_no_change",
+        "config_only",
+        "operation_only",
+        "investigation_only"
+      ]
+    },
+    "riskSeverity": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "maintenanceRequestKind": {
+      "enum": [
+        "maintenance",
+        "incident",
+        "enhancement",
+        "undetermined"
+      ]
+    },
+    "maintenanceClassification": {
+      "enum": [
+        "included",
+        "chargeable",
+        "undetermined",
+        "not_applicable"
+      ]
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "status",
+        "acceptance_criteria"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/requirementStatus"
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "scopeItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "requirement_ids",
+        "action",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "requirement_ids": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "action": {
+          "$ref": "#/$defs/scopeAction"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "exclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "description",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirement_ids": {
+          "$ref": "#/$defs/idRefList"
+        }
+      }
+    },
+    "assumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "description",
+        "impact_if_false"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impact_if_false": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "reference",
+        "verified",
+        "summary"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/evidenceKind"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "True only when the evidence was actually checked, not merely assumed."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "$ref": "#/$defs/evidenceLevel"
+        }
+      }
+    },
+    "complexityMeasure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "factor",
+        "kind",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "factor": {
+          "$ref": "#/$defs/complexityFactor"
+        },
+        "value": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/evidenceLevel"
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cognitiveActivity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "activity",
+        "hours",
+        "driver",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "activity": {
+          "$ref": "#/$defs/cognitiveActivityKind"
+        },
+        "hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "driver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "related_requirements": {
+          "$ref": "#/$defs/idRefList"
+        }
+      }
+    },
+    "workItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "title",
+        "related_requirements",
+        "base_hours",
+        "contingency_hours",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "category": {
+          "$ref": "#/$defs/workCategory"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "related_requirements": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "base_hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "contingency_hours": {
+          "$ref": "#/$defs/decimalOrNull"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "developer_profile": {
+          "$ref": "#/$defs/developerProfile"
+        },
+        "reuse_of": {
+          "$ref": "#/$defs/id"
+        },
+        "unresolved_reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "base_hours": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "base_hours"
+                ]
+              },
+              {
+                "properties": {
+                  "contingency_hours": {
+                    "type": "null"
+                  }
+                },
+                "required": [
+                  "contingency_hours"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "unresolved_reason"
+            ]
+          }
+        }
+      ]
+    },
+    "developerProfileEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "profile",
+        "multiplier",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "profile": {
+          "$ref": "#/$defs/developerProfile"
+        },
+        "multiplier": {
+          "$ref": "#/$defs/decimal"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "riskFactor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "risk",
+        "category",
+        "severity",
+        "additional_hours",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "risk": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Risk category. Must not repeat a base-effort category listed in the policy's excluded_categories."
+        },
+        "severity": {
+          "$ref": "#/$defs/riskSeverity"
+        },
+        "additional_hours": {
+          "$ref": "#/$defs/decimal"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "related_requirements": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "related_work_items": {
+          "$ref": "#/$defs/idRefList"
+        },
+        "overlap_justification": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "unresolvedQuestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "question",
+        "owner",
+        "impact",
+        "blocking"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "related_requirements": {
+          "$ref": "#/$defs/idRefList"
+        }
+      }
+    }
+  }
+}
