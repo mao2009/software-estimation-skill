@@ -1,0 +1,31 @@
+{
+  "id": "ai-assisted",
+  "description": "AI assistance changes the developer profile, not the human effort unit or the totals automatically.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/developer_profile",
+      "value": "ai_assisted_engineer"
+    },
+    {
+      "op": "add",
+      "path": "/developer_profiles/-",
+      "value": {
+        "id": "DP-005",
+        "profile": "ai_assisted_engineer",
+        "multiplier": "0.90",
+        "rationale": "AI is used for boilerplate and test drafting; review and verification stay human."
+      }
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "47.50",
+    "warning_codes_include": [
+      "PROFILE_DIFFERS_FROM_POLICY"
+    ]
+  }
+}

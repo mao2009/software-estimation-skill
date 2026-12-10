@@ -1,0 +1,61 @@
+{
+  "id": "unresolved-requirements",
+  "description": "An unresolved requirement and an unresolved work item keep the estimate in draft; null is never zero.",
+  "recompute_effort": false,
+  "recompute_pricing": false,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/status",
+      "value": "draft"
+    },
+    {
+      "op": "add",
+      "path": "/requirements/-",
+      "value": {
+        "id": "REQ-005",
+        "title": "Unconfirmed export format",
+        "status": "unresolved",
+        "acceptance_criteria": []
+      }
+    },
+    {
+      "op": "add",
+      "path": "/unresolved_questions/-",
+      "value": {
+        "id": "Q-003",
+        "question": "Which export format is required for the second consumer?",
+        "owner": "customer",
+        "impact": "Adds an unknown amount of implementation work.",
+        "blocking": true,
+        "related_requirements": [
+          "REQ-005"
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/work_items/-",
+      "value": {
+        "id": "WI-017",
+        "category": "implementation",
+        "title": "Implement the unconfirmed export format",
+        "related_requirements": [
+          "REQ-005"
+        ],
+        "base_hours": null,
+        "contingency_hours": null,
+        "unresolved_reason": "The customer has not chosen a format.",
+        "rationale": "Kept unresolved instead of assuming zero."
+      }
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "warning_codes_include": [
+      "UNRESOLVED_HOURS",
+      "TOTALS_INCOMPLETE",
+      "PRICING_NOT_VERIFIED"
+    ]
+  }
+}

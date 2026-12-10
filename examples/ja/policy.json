@@ -1,0 +1,84 @@
+{
+  "$schema": "../../schemas/estimation-policy.schema.json",
+  "schema_version": "1.0.0",
+  "output_language": "ja",
+  "locale": "ja-JP",
+  "currency": "JPY",
+  "currency_minor_units": 0,
+  "hourly_rate": "12000",
+  "tax_rate": "0.10",
+  "rounding_increment": "0.5",
+  "developer_profile": "standard_professional",
+  "developer_profile_multipliers": {
+    "existing_maintainer": "0.85",
+    "standard_professional": "1.00",
+    "unfamiliar_engineer": "1.25",
+    "ai_assisted_engineer": "0.90"
+  },
+  "contingency_policy": {
+    "mode": "risk_based",
+    "default_rate": null,
+    "min_rate": "0",
+    "max_rate": "0.30",
+    "risk_severity_weights": {
+      "low": "0.02",
+      "medium": "0.05",
+      "high": "0.10",
+      "critical": "0.20"
+    },
+    "excluded_categories": [
+      "code_discovery",
+      "code_comprehension",
+      "domain_research",
+      "history_investigation",
+      "data_model_understanding",
+      "impact_analysis",
+      "code_review",
+      "unit_testing",
+      "integration_testing",
+      "regression_testing",
+      "verification"
+    ]
+  },
+  "maintenance_policy": {
+    "enabled": true,
+    "included_hours_per_request": "2.0",
+    "billing_rule": "excess_hourly",
+    "overtime_hourly_rate": "15000",
+    "request_kind_classification": {
+      "maintenance": "included",
+      "incident": "included",
+      "enhancement": "chargeable",
+      "undetermined": "undetermined"
+    },
+    "minimum_charge_applies_to": "chargeable_only"
+  },
+  "minimum_charge": "0",
+  "output_format": [
+    "markdown",
+    "json",
+    "email"
+  ],
+  "customer_item_classification": {
+    "environment_setup": "環境",
+    "code_discovery": "解析",
+    "code_comprehension": "解析",
+    "domain_research": "解析",
+    "history_investigation": "解析",
+    "data_model_understanding": "解析",
+    "impact_analysis": "解析",
+    "design": "設計",
+    "implementation": "開発",
+    "code_review": "品質保証",
+    "unit_testing": "品質保証",
+    "integration_testing": "品質保証",
+    "regression_testing": "品質保証",
+    "real_data_validation": "品質保証",
+    "gui_report_validation": "品質保証",
+    "documentation": "ドキュメント",
+    "build": "環境",
+    "deployment": "環境",
+    "reuse_verification": "検証"
+  },
+  "unresolved_settings": []
+}

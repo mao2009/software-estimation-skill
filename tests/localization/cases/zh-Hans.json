@@ -1,0 +1,31 @@
+{
+  "case_id": "localization-invoice-export",
+  "effort": {
+    "base_hours": "40.00",
+    "contingency_hours": "5.00"
+  },
+  "language": "zh-Hans",
+  "locale": "zh-CN",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "将筛选后的发票列表导出为 CSV",
+      "description": "只下载当前筛选条件显示的行。"
+    },
+    {
+      "id": "REQ-002",
+      "title": "按包含首尾的日期范围筛选发票",
+      "description": "起始日期和结束日期都包含在内。"
+    },
+    {
+      "id": "REQ-003",
+      "title": "兼容 Excel 的编码",
+      "description": "非 ASCII 客户名称必须能正确打开。"
+    },
+    {
+      "id": "REQ-004",
+      "title": "财务数据权限检查",
+      "description": "只有财务角色可以导出。"
+    }
+  ]
+}

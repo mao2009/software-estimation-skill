@@ -1,0 +1,40 @@
+{
+  "id": "environment-unavailable",
+  "description": "The test environment is unavailable; this becomes an explicit risk, not a silent assumption.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/work_items/9/contingency_hours",
+      "value": "3.00"
+    },
+    {
+      "op": "add",
+      "path": "/contingency/risk_factors/-",
+      "value": {
+        "id": "RISK-004",
+        "risk": "Integration test environment is unavailable",
+        "category": "test_environment",
+        "severity": "high",
+        "additional_hours": "1.00",
+        "rationale": "Tests may need to be run in a slower shared environment.",
+        "related_requirements": [
+          "REQ-001"
+        ],
+        "related_work_items": [
+          "WI-010"
+        ],
+        "overlap_justification": "Base integration testing assumes a working environment; the buffer covers waiting and retries."
+      }
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "48.50",
+    "subtotal": "5820.00",
+    "tax": "582.00",
+    "total": "6402.00"
+  }
+}

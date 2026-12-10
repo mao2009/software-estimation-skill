@@ -1,0 +1,21 @@
+{
+  "id": "chargeable-change",
+  "description": "An enhancement outside the maintenance agreement is fully chargeable.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/maintenance_decision/request_kind",
+      "value": "enhancement"
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "included_hours": "0",
+    "chargeable_hours": "47.50",
+    "subtotal": "5700.00",
+    "total": "6270.00"
+  }
+}

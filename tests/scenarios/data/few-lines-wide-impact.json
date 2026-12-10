@@ -1,0 +1,14 @@
+{
+  "id": "few-lines-wide-impact",
+  "description": "A small diff with a large comprehension and impact-analysis share.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "47.50",
+    "cognitive_to_base_min": "0.50",
+    "subtotal": "5700.00"
+  }
+}

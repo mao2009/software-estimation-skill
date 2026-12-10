@@ -1,0 +1,27 @@
+{
+  "id": "complex-data-transformation",
+  "description": "Adds a measured data-transformation factor backed by verified runtime evidence.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "add",
+      "path": "/complexity_assessment/measures/-",
+      "value": {
+        "id": "CM-011",
+        "factor": "data_transformation",
+        "value": "invoice entity -> CSV row with currency and date formatting",
+        "kind": "measured",
+        "evidence_ids": [
+          "EV-002"
+        ],
+        "rationale": "The transformation was exercised in the running application."
+      }
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "47.50"
+  }
+}

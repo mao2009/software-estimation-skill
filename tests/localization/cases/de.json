@@ -1,0 +1,31 @@
+{
+  "case_id": "localization-invoice-export",
+  "effort": {
+    "base_hours": "40.00",
+    "contingency_hours": "5.00"
+  },
+  "language": "de",
+  "locale": "de-DE",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Gefilterte Rechnungsliste als CSV exportieren",
+      "description": "Genau die Zeilen exportieren, die der aktive Filter zeigt."
+    },
+    {
+      "id": "REQ-002",
+      "title": "Rechnungen nach einem einschließenden Datumsbereich filtern",
+      "description": "Von- und Bis-Datum sind eingeschlossen."
+    },
+    {
+      "id": "REQ-003",
+      "title": "Excel-kompatible Kodierung",
+      "description": "Nicht-ASCII-Kundennamen müssen korrekt öffnen."
+    },
+    {
+      "id": "REQ-004",
+      "title": "Berechtigungsprüfung für Finanzdaten",
+      "description": "Nur die Finanzrolle darf exportieren."
+    }
+  ]
+}

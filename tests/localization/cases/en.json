@@ -1,0 +1,31 @@
+{
+  "case_id": "localization-invoice-export",
+  "effort": {
+    "base_hours": "40.00",
+    "contingency_hours": "5.00"
+  },
+  "language": "en",
+  "locale": "en-US",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "title": "Export the filtered invoice list as CSV",
+      "description": "Download exactly the rows shown by the active filter."
+    },
+    {
+      "id": "REQ-002",
+      "title": "Filter invoices by an inclusive date range",
+      "description": "Both the from and to dates are included."
+    },
+    {
+      "id": "REQ-003",
+      "title": "Excel-compatible encoding",
+      "description": "Non-ASCII customer names must open correctly."
+    },
+    {
+      "id": "REQ-004",
+      "title": "Financial data permission check",
+      "description": "Only the finance role may export."
+    }
+  ]
+}

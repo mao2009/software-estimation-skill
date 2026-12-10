@@ -1,0 +1,40 @@
+{
+  "id": "known-test-failures",
+  "description": "Known failing tests exist; they are recorded as a risk instead of being reported as green.",
+  "recompute_effort": true,
+  "recompute_pricing": true,
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/work_items/10/contingency_hours",
+      "value": "0.50"
+    },
+    {
+      "op": "add",
+      "path": "/contingency/risk_factors/-",
+      "value": {
+        "id": "RISK-004",
+        "risk": "Two pre-existing failures in the invoice suite",
+        "category": "test_environment",
+        "severity": "medium",
+        "additional_hours": "0.50",
+        "rationale": "Separating new failures from known ones needs extra triage.",
+        "related_requirements": [
+          "REQ-001"
+        ],
+        "related_work_items": [
+          "WI-011"
+        ],
+        "overlap_justification": "Base regression assumes a clean baseline; the buffer covers triage of known failures."
+      }
+    }
+  ],
+  "expected": {
+    "valid": true,
+    "classification": "chargeable",
+    "total_hours": "48.00",
+    "subtotal": "5760.00",
+    "tax": "576.00",
+    "total": "6336.00"
+  }
+}
