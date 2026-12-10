@@ -133,16 +133,18 @@ class LocalizationTests(unittest.TestCase):
 
     def test_mixed_language_text_preserves_requirement_identity(self) -> None:
         case = self.cases["ja"]
-        mixed = dict(case)
-        mixed["requirements"] = copy.deepcopy(case["requirements"])
-        mixed["requirements"][0]["description"] = (
-            case["requirements"][0]["description"] + " (CSV export, bitte prüfen)"
-        )
+        estimate = copy.deepcopy(ESTIMATE)
+        requirement = estimate["requirements"][0]
+        requirement["description"] = case["requirements"][0]["description"] + " (CSV export, bitte prüfen)"
+        policy = copy.deepcopy(POLICY)
+        result = ve.validate_estimate(estimate, policy, schema_path=None, policy_schema_path=None)
+        self.assertTrue(result.ok, msg=[str(issue) for issue in result.errors])
         self.assertEqual(
-            [requirement["id"] for requirement in mixed["requirements"]],
+            [item["id"] for item in estimate["requirements"]],
             EXPECTED_REQUIREMENTS,
         )
-        self.assertIn("CSV", mixed["requirements"][0]["description"])
+        self.assertEqual(result.computed["total"], Decimal("6270.00"))
+        self.assertIn("CSV", estimate["requirements"][0]["description"])
 
 
 if __name__ == "__main__":

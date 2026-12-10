@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Hardened the deterministic validator against malformed policy and estimate input, extreme decimal magnitudes, negative cognitive hours, and unresolved aggregate values.
+- Enforced fixed-rate contingency and overtime-rate policy settings, and aligned the estimate schema with nullable draft aggregates.
+- Expanded calculation, localization, scenario, and security regression tests.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

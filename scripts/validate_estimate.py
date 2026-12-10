@@ -25,6 +25,7 @@ POLICY_SCHEMA_PATH = SCHEMA_DIR / "estimation-policy.schema.json"
 ESTIMATE_SCHEMA_PATH = SCHEMA_DIR / "estimate.schema.json"
 
 DECIMAL_RE = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
+ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$")
 
 WORK_CATEGORIES = (
     "environment_setup",
@@ -59,6 +60,37 @@ ANALYSIS_ONLY_CATEGORIES = frozenset(
         "data_model_understanding",
         "impact_analysis",
     }
+)
+
+COGNITIVE_ACTIVITIES = (
+    "code_discovery",
+    "code_comprehension",
+    "domain_understanding",
+    "historical_investigation",
+    "data_model_understanding",
+    "impact_analysis",
+    "design_decision_making",
+    "debugging",
+    "verification",
+)
+
+COMPLEXITY_FACTORS = (
+    "codebase_size",
+    "related_code_size",
+    "architecture",
+    "module_dependencies",
+    "cyclomatic_complexity",
+    "cognitive_complexity",
+    "conditional_branching",
+    "nesting",
+    "data_structures",
+    "data_transformation",
+    "state_management",
+    "external_libraries",
+    "side_effects",
+    "testability",
+    "documentation",
+    "build_runtime_environment",
 )
 
 DEVELOPER_PROFILES = (
@@ -160,6 +192,13 @@ def _finite_decimal(value: Any, path: str, result: Result, *, nullable: bool = F
         return None
     if not number.is_finite():
         result.error("DECIMAL_FORMAT", path, "decimal must be finite")
+        return None
+    if number.adjusted() > 12:
+        result.error(
+            "DECIMAL_RANGE",
+            path,
+            "magnitude is too large for exact money/hour arithmetic",
+        )
         return None
     return number
 
@@ -568,6 +607,12 @@ def _id_map(items: list[Any], path: str, result: Result) -> dict[str, dict[str, 
         if not isinstance(item_id, str) or not item_id:
             result.error("MISSING_ID", f"{item_path}.id", "every item needs a non-empty string id")
             continue
+        if not ID_RE.fullmatch(item_id):
+            result.error(
+                "INVALID_ID_FORMAT",
+                f"{item_path}.id",
+                "expected uppercase letters, digits, and hyphens, starting with a letter",
+            )
         if item_id in mapping:
             result.error("DUPLICATE_ID", f"{item_path}.id", f"duplicate id: {item_id}")
             continue
@@ -686,7 +731,10 @@ def _policy_decimal(data: dict[str, Any], key: str) -> Decimal | None:
     if value is None:
         return None
     if isinstance(value, str) and DECIMAL_RE.fullmatch(value):
-        return Decimal(value)
+        number = Decimal(value)
+        if number.adjusted() > 12:
+            return None
+        return number
     return None
 
 
@@ -852,6 +900,7 @@ def validate_estimate(
             "schema_version",
             "estimate_id",
             "case_id",
+            "status",
             "input_language",
             "output_language",
             "locale",
@@ -887,7 +936,7 @@ def validate_estimate(
     if data.get("schema_version") != "1.0.0":
         result.error("INVALID_SCHEMA_VERSION", "schema_version", "expected 1.0.0")
     estimate_id = _string(data.get("estimate_id"), "estimate_id", result)
-    if estimate_id is not None and not re.fullmatch(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*", estimate_id):
+    if estimate_id is not None and not ID_RE.fullmatch(estimate_id):
         result.error(
             "INVALID_ID_FORMAT",
             "estimate_id",
@@ -951,7 +1000,12 @@ def validate_estimate(
         _string(requirement.get("title"), f"{path}.title", result)
         if requirement.get("status") not in ("confirmed", "provisional", "unresolved"):
             result.error("INVALID_REQUIREMENT_STATUS", f"{path}.status", "unknown requirement status")
+        if "description" in requirement:
+            _string(requirement.get("description"), f"{path}.description", result)
         criteria = _list(requirement.get("acceptance_criteria"), f"{path}.acceptance_criteria", result)
+        if criteria is not None:
+            for index, criterion in enumerate(criteria):
+                _string(criterion, f"{path}.acceptance_criteria[{index}]", result)
         if criteria is not None and not criteria:
             result.warn(
                 "NO_ACCEPTANCE_CRITERIA",
@@ -962,6 +1016,7 @@ def validate_estimate(
     for scope_id, item in scope.items():
         path = f"scope.{scope_id}"
         _check_refs(item.get("requirement_ids"), requirements, f"{path}.requirement_ids", result)
+        _string(item.get("description"), f"{path}.description", result)
         if item.get("action") not in (
             "new",
             "change",
@@ -973,9 +1028,17 @@ def validate_estimate(
             result.error("INVALID_SCOPE_ACTION", f"{path}.action", "unknown scope action")
 
     for exclusion_id, item in exclusions.items():
-        _check_refs(
-            item.get("requirement_ids"), requirements, f"exclusions.{exclusion_id}.requirement_ids", result
-        )
+        path = f"exclusions.{exclusion_id}"
+        _check_refs(item.get("requirement_ids"), requirements, f"{path}.requirement_ids", result)
+        _string(item.get("description"), f"{path}.description", result)
+        _string(item.get("rationale"), f"{path}.rationale", result)
+
+    for assumption_id, item in assumptions.items():
+        path = f"assumptions.{assumption_id}"
+        _string(item.get("description"), f"{path}.description", result)
+        _string(item.get("impact_if_false"), f"{path}.impact_if_false", result)
+        if "validated" in item and not isinstance(item.get("validated"), bool):
+            result.error("INVALID_BOOLEAN", f"{path}.validated", "validated must be a boolean")
 
     # --- evidence ------------------------------------------------------------
     for evidence_id, item in evidence.items():
@@ -986,11 +1049,18 @@ def validate_estimate(
             result.error("INVALID_BOOLEAN", f"{path}.verified", "verified must be a boolean")
         _string(item.get("reference"), f"{path}.reference", result)
         _string(item.get("summary"), f"{path}.summary", result)
+        if "level" in item and item.get("level") not in ("measured", "estimated", "qualitative"):
+            result.error("INVALID_EVIDENCE_LEVEL", f"{path}.level", "unknown evidence level")
 
     for measure_id, measure in measures.items():
         path = f"complexity_assessment.measures.{measure_id}"
+        if measure.get("factor") not in COMPLEXITY_FACTORS:
+            result.error("INVALID_COMPLEXITY_FACTOR", f"{path}.factor", "unknown complexity factor")
         if measure.get("kind") not in ("measured", "estimated", "qualitative"):
             result.error("INVALID_EVIDENCE_LEVEL", f"{path}.kind", "unknown evidence level")
+        _string(measure.get("rationale"), f"{path}.rationale", result)
+        if "value" in measure:
+            _string(measure.get("value"), f"{path}.value", result)
         _check_refs(measure.get("evidence_ids"), evidence, f"{path}.evidence_ids", result)
         if measure.get("kind") == "measured":
             for ref in _as_list(measure.get("evidence_ids")):
@@ -1006,6 +1076,10 @@ def validate_estimate(
     cognitive_unresolved = False
     for activity_id, activity in activities.items():
         path = f"cognitive_effort.activities.{activity_id}"
+        if activity.get("activity") not in COGNITIVE_ACTIVITIES:
+            result.error("INVALID_COGNITIVE_ACTIVITY", f"{path}.activity", "unknown cognitive activity")
+        _string(activity.get("driver"), f"{path}.driver", result)
+        _string(activity.get("rationale"), f"{path}.rationale", result)
         hours = _finite_decimal(activity.get("hours"), f"{path}.hours", result, nullable=True)
         if hours is None:
             cognitive_unresolved = True
@@ -1068,6 +1142,12 @@ def validate_estimate(
             item.get("related_requirements"), requirements, f"{path}.related_requirements", result
         )
         _check_refs(item.get("evidence_ids"), evidence, f"{path}.evidence_ids", result)
+        if "developer_profile" in item and item.get("developer_profile") not in DEVELOPER_PROFILES:
+            result.error("INVALID_PROFILE", f"{path}.developer_profile", "unknown profile")
+        if "reuse_of" in item:
+            reuse_of = _string(item.get("reuse_of"), f"{path}.reuse_of", result)
+            if reuse_of is not None and not ID_RE.fullmatch(reuse_of):
+                result.error("INVALID_ID_FORMAT", f"{path}.reuse_of", "invalid id format")
 
         base = _finite_decimal(item.get("base_hours"), f"{path}.base_hours", result, nullable=True)
         contingency_hours = _finite_decimal(
@@ -1139,10 +1219,17 @@ def validate_estimate(
 
     # --- contingency ---------------------------------------------------------
     risk_sum = Decimal(0)
-    excluded_categories = set(_as_list(contingency_policy.get("excluded_categories")))
+    excluded_categories = {
+        category
+        for category in _as_list(contingency_policy.get("excluded_categories"))
+        if isinstance(category, str)
+    }
     work_item_ids = set(work_items)
     for risk_id, risk in risks.items():
         path = f"contingency.risk_factors.{risk_id}"
+        _string(risk.get("risk"), f"{path}.risk", result)
+        _string(risk.get("category"), f"{path}.category", result)
+        _string(risk.get("rationale"), f"{path}.rationale", result)
         hours = _finite_decimal(risk.get("additional_hours"), f"{path}.additional_hours", result, nullable=False)
         if hours is not None:
             if hours < 0:
@@ -1317,6 +1404,9 @@ def validate_estimate(
     policy_multipliers = profile_multipliers
     for profile_id, entry in profiles.items():
         path = f"developer_profiles.{profile_id}"
+        if entry.get("profile") not in DEVELOPER_PROFILES:
+            result.error("INVALID_PROFILE", f"{path}.profile", "unknown profile")
+        _string(entry.get("rationale"), f"{path}.rationale", result)
         multiplier = _finite_decimal(entry.get("multiplier"), f"{path}.multiplier", result, nullable=False)
         if multiplier is not None and multiplier <= 0:
             result.error("INVALID_MULTIPLIER", f"{path}.multiplier", "multiplier must be positive")
@@ -1333,6 +1423,13 @@ def validate_estimate(
                 )
 
     # --- unresolved questions ------------------------------------------------
+    for question_id, question in questions.items():
+        path = f"unresolved_questions.{question_id}"
+        _string(question.get("question"), f"{path}.question", result)
+        _string(question.get("owner"), f"{path}.owner", result)
+        _string(question.get("impact"), f"{path}.impact", result)
+        if not isinstance(question.get("blocking"), bool):
+            result.error("INVALID_BOOLEAN", f"{path}.blocking", "blocking must be a boolean")
     _check_unresolved_question_refs(questions, requirements, result)
     blocking = [
         question_id
@@ -1363,11 +1460,18 @@ def validate_estimate(
             f"estimate uses {declared_currency!r} but policy uses {policy_obj.get('currency')!r}",
         )
     if minor_units is not None and declared_minor != minor_units:
-        result.error(
-            "MINOR_UNITS_MISMATCH",
-            "currency_minor_units",
-            f"estimate uses {declared_minor!r} but policy resolves to {minor_units}",
-        )
+        if declared_minor is None and not is_final:
+            result.warn(
+                "UNRESOLVED_PRICE",
+                "currency_minor_units",
+                "currency minor units are unresolved in this draft",
+            )
+        else:
+            result.error(
+                "MINOR_UNITS_MISMATCH",
+                "currency_minor_units",
+                f"estimate uses {declared_minor!r} but policy resolves to {minor_units}",
+            )
     _compare_required(
         declared_rate, policy_rate, "hourly_rate", result, code="RATE_MISMATCH", is_final=is_final
     )
@@ -1395,6 +1499,7 @@ def validate_estimate(
     )
 
     maintenance_decision = _object(data.get("maintenance_decision"), "maintenance_decision", result) or {}
+    _string(maintenance_decision.get("rationale"), "maintenance_decision.rationale", result)
     request_kind = maintenance_decision.get("request_kind")
     if request_kind not in REQUEST_KINDS:
         result.error(
@@ -1530,8 +1635,12 @@ def validate_estimate(
                 "final estimate cannot be priced with the current unresolved inputs",
             )
 
+    if "notes" in data:
+        _string(data.get("notes"), "notes", result)
+
     # --- confidence ----------------------------------------------------------
     confidence = _object(data.get("confidence"), "confidence", result) or {}
+    _string(confidence.get("rationale"), "confidence.rationale", result)
     score = _finite_decimal(confidence.get("score"), "confidence.score", result, nullable=True)
     level = confidence.get("level")
     if level not in ("low", "medium", "high"):

@@ -87,6 +87,14 @@ class SecretHandlingTests(unittest.TestCase):
             findings = check_secrets.scan_paths([leak], root=Path(tmp))
             self.assertEqual([finding["pattern"] for finding in findings], ["aws-access-key"])
 
+    def test_secret_scanner_does_not_skip_a_line_that_mentions_example(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            leak = Path(tmp) / "leak.txt"
+            fake_key = "AKIA" + "1234567890ABCDEF"
+            leak.write_text(f"# example only: {fake_key}\n", encoding="utf-8")
+            findings = check_secrets.scan_paths([leak], root=Path(tmp))
+            self.assertEqual([finding["pattern"] for finding in findings], ["aws-access-key"])
+
     def test_secret_scanner_ignores_explicit_placeholders(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             placeholder = Path(tmp) / "placeholder.txt"

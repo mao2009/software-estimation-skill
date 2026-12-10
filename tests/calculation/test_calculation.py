@@ -411,6 +411,14 @@ class EstimateValidationTests(unittest.TestCase):
         result = validate(policy=policy)
         self.assertIn("NOT_OBJECT", error_codes(result))
 
+    def test_nested_required_text_and_id_format(self) -> None:
+        estimate = estimate_copy()
+        estimate["unresolved_questions"][0]["owner"] = ""
+        estimate["scope"][0]["id"] = "bad id"
+        codes = error_codes(validate(estimate))
+        self.assertIn("INVALID_TEXT", codes)
+        self.assertIn("INVALID_ID_FORMAT", codes)
+
     def test_malformed_estimate_members_do_not_crash(self) -> None:
         estimate = estimate_copy()
         estimate["work_items"][0]["category"] = []
@@ -511,6 +519,26 @@ class EstimateValidationTests(unittest.TestCase):
         policy = policy_copy()
         policy["maintenance_policy"]["overtime_hourly_rate"] = None
         self.assertIn("UNRESOLVED_OVERTIME_RATE", error_codes(ve.validate_policy(policy, schema_path=None)))
+
+    def test_non_string_excluded_category_does_not_crash(self) -> None:
+        policy = policy_copy()
+        policy["contingency_policy"]["excluded_categories"] = [{}]
+        result = validate(policy=policy)
+        self.assertIn("INVALID_CATEGORY", error_codes(result))
+
+    def test_extreme_decimal_magnitude_is_reported(self) -> None:
+        policy = policy_copy()
+        policy["hourly_rate"] = "1" * 30
+        result = validate(policy=policy)
+        self.assertIn("DECIMAL_RANGE", error_codes(result))
+
+    def test_overtime_rate_fallback_warns(self) -> None:
+        policy = policy_copy()
+        policy["maintenance_policy"]["overtime_hourly_rate"] = None
+        result = ve.Result()
+        computed = ve._compute_pricing(policy, "maintenance", Decimal("47.50"), 2, result)
+        self.assertIn("OVERTIME_RATE_FALLBACK", {issue.code for issue in result.warnings})
+        self.assertEqual(computed["applicable_hourly_rate"], Decimal("120.00"))
 
 
 class SchemaTests(unittest.TestCase):
