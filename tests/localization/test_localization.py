@@ -19,6 +19,7 @@ from scripts import validate_estimate as ve
 ROOT = Path(__file__).resolve().parents[2]
 CASES = Path(__file__).parent / "cases"
 POLICY = json.loads((ROOT / "examples" / "en" / "policy.json").read_text(encoding="utf-8"))
+ESTIMATE = json.loads((ROOT / "examples" / "en" / "estimate.json").read_text(encoding="utf-8"))
 EXPECTED_LANGUAGES = {"en", "ja", "de", "fr", "es", "zh-Hans"}
 EXPECTED_REQUIREMENTS = ["REQ-001", "REQ-002", "REQ-003", "REQ-004"]
 
@@ -96,6 +97,25 @@ class LocalizationTests(unittest.TestCase):
         computed = ve._compute_pricing(policy, "enhancement", Decimal("47.50"), 0, ve.Result())
         self.assertEqual(computed["total"], Decimal("6270"))
 
+    def test_translated_requirement_text_does_not_change_totals(self) -> None:
+        for language, case in self.cases.items():
+            with self.subTest(language=language):
+                estimate = copy.deepcopy(ESTIMATE)
+                translations = {item["id"]: item for item in case["requirements"]}
+                for requirement in estimate["requirements"]:
+                    translated = translations.get(requirement["id"])
+                    if translated:
+                        requirement["title"] = translated["title"]
+                        requirement["description"] = translated["description"]
+                policy = copy.deepcopy(POLICY)
+                policy["output_language"] = language
+                policy["locale"] = case["locale"]
+                result = ve.validate_estimate(
+                    estimate, policy, schema_path=None, policy_schema_path=None
+                )
+                self.assertTrue(result.ok, msg=[str(issue) for issue in result.errors])
+                self.assertEqual(result.computed["total"], Decimal("6270.00"))
+
     def test_unknown_language_is_not_rejected(self) -> None:
         policy = copy.deepcopy(POLICY)
         policy["output_language"] = "sw"
@@ -111,7 +131,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertNotEqual(case["language"], policy["output_language"])
         self.assertTrue(ve.validate_policy(policy, schema_path=None).ok)
 
-    def test_mixed_language_text_is_not_keyword_dependent(self) -> None:
+    def test_mixed_language_text_preserves_requirement_identity(self) -> None:
         case = self.cases["ja"]
         mixed = dict(case)
         mixed["requirements"] = copy.deepcopy(case["requirements"])

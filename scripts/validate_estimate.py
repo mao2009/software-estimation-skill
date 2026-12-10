@@ -190,6 +190,11 @@ def _list(value: Any, path: str, result: Result) -> list[Any] | None:
     return value
 
 
+def _as_list(value: Any) -> list[Any]:
+    """Return a list for iteration without raising on malformed input."""
+    return value if isinstance(value, list) else []
+
+
 def _require_keys(data: dict[str, Any], keys: Iterable[str], path: str, result: Result) -> None:
     for key in keys:
         if key not in data:
@@ -345,6 +350,13 @@ def validate_policy(
     if contingency is not None:
         contingency_obj = _object(contingency, "contingency_policy", result)
         if contingency_obj is not None:
+            for key in ("mode", "excluded_categories"):
+                if key not in contingency_obj:
+                    result.error(
+                        "MISSING_FIELD",
+                        f"contingency_policy.{key}",
+                        "required field is missing",
+                    )
             mode = contingency_obj.get("mode")
             if mode not in ("risk_based", "fixed_rate", "none"):
                 result.error(
@@ -461,6 +473,13 @@ def validate_policy(
                     "maintenance_policy.included_hours_per_request",
                     "maintenance is enabled but included hours are unresolved",
                 )
+            if enabled and rule == "excess_hourly" and overtime is None:
+                issue = result.warn if draft else result.error
+                issue(
+                    "UNRESOLVED_OVERTIME_RATE",
+                    "maintenance_policy.overtime_hourly_rate",
+                    "excess_hourly billing needs an overtime rate (or an explicit decision to use the normal rate)",
+                )
 
     output_format = data.get("output_format")
     if output_format is not None:
@@ -475,6 +494,13 @@ def validate_policy(
                         f"output_format[{index}]",
                         f"unknown format: {value!r}",
                     )
+            string_formats = [value for value in formats if isinstance(value, str)]
+            if len(string_formats) != len(set(string_formats)):
+                result.error(
+                    "DUPLICATE_OUTPUT_FORMAT",
+                    "output_format",
+                    "output formats must be unique",
+                )
 
     classification = data.get("customer_item_classification")
     if classification is not None:
@@ -587,7 +613,9 @@ def _compute_maintenance(
     rounded_hours: Decimal,
     result: Result,
 ) -> dict[str, Any]:
-    maintenance = policy.get("maintenance_policy") or {}
+    maintenance = policy.get("maintenance_policy")
+    if not isinstance(maintenance, dict):
+        maintenance = {}
     enabled = maintenance.get("enabled", False)
     hourly_rate = _policy_decimal(policy, "hourly_rate")
     if not enabled:
@@ -596,7 +624,10 @@ def _compute_maintenance(
         chargeable = rounded_hours
         applicable_rate = hourly_rate
     else:
-        classification = (maintenance.get("request_kind_classification") or {}).get(request_kind)
+        classification_map = maintenance.get("request_kind_classification")
+        if not isinstance(classification_map, dict):
+            classification_map = {}
+        classification = classification_map.get(request_kind)
         if classification not in MAINTENANCE_CLASSIFICATIONS:
             result.error(
                 "UNRESOLVED_MAINTENANCE",
@@ -607,6 +638,12 @@ def _compute_maintenance(
         included_hours = _policy_decimal(maintenance, "included_hours_per_request")
         rule = maintenance.get("billing_rule")
         overtime = _policy_decimal(maintenance, "overtime_hourly_rate")
+        if classification == "included" and included_hours is None:
+            result.warn(
+                "UNRESOLVED_INCLUDED_HOURS",
+                "maintenance_policy.included_hours_per_request",
+                "included hours are unresolved; the included amount cannot be verified",
+            )
         if classification == "included":
             included = min(rounded_hours, included_hours) if included_hours is not None else Decimal(0)
             if rule == "included_only":
@@ -614,6 +651,12 @@ def _compute_maintenance(
                 applicable_rate = hourly_rate
             elif rule == "excess_hourly":
                 chargeable = rounded_hours - included
+                if overtime is None:
+                    result.warn(
+                        "OVERTIME_RATE_FALLBACK",
+                        "maintenance_policy.overtime_hourly_rate",
+                        "no overtime rate is configured; excess hours use the normal hourly rate",
+                    )
                 applicable_rate = overtime if overtime is not None else hourly_rate
             else:  # all_hourly
                 chargeable = rounded_hours
@@ -664,6 +707,13 @@ def _compute_pricing(
             "hourly_rate, tax_rate, and rounding_increment must be resolved before pricing",
         )
         return {}
+    if increment <= 0:
+        result.error(
+            "INVALID_ROUNDING",
+            "rounding_increment",
+            "rounding increment must be positive",
+        )
+        return {}
 
     rounded = round_hours_up(total_hours, increment)
     gross = quantize_money(rounded * hourly_rate, minor_units)
@@ -679,7 +729,10 @@ def _compute_pricing(
     chargeable = maintenance["chargeable_hours"]
     applicable_rate = maintenance["applicable_hourly_rate"]
     minimum_charge = _policy_decimal(policy, "minimum_charge")
-    minimum_scope = (policy.get("maintenance_policy") or {}).get("minimum_charge_applies_to")
+    maintenance_policy = policy.get("maintenance_policy")
+    if not isinstance(maintenance_policy, dict):
+        maintenance_policy = {}
+    minimum_scope = maintenance_policy.get("minimum_charge_applies_to")
     applied = False
 
     if chargeable is None or applicable_rate is None:
@@ -780,6 +833,10 @@ def validate_estimate(
     policy_obj = _object(policy, "policy", result)
     if policy_obj is None:
         return result
+    raw_contingency = policy_obj.get("contingency_policy")
+    contingency_policy = raw_contingency if isinstance(raw_contingency, dict) else {}
+    raw_multipliers = policy_obj.get("developer_profile_multipliers")
+    profile_multipliers = raw_multipliers if isinstance(raw_multipliers, dict) else {}
 
     status = data.get("status")
     is_final = status == "final"
@@ -792,6 +849,9 @@ def validate_estimate(
     _require_keys(
         data,
         (
+            "schema_version",
+            "estimate_id",
+            "case_id",
             "input_language",
             "output_language",
             "locale",
@@ -824,6 +884,16 @@ def validate_estimate(
         result,
     )
 
+    if data.get("schema_version") != "1.0.0":
+        result.error("INVALID_SCHEMA_VERSION", "schema_version", "expected 1.0.0")
+    estimate_id = _string(data.get("estimate_id"), "estimate_id", result)
+    if estimate_id is not None and not re.fullmatch(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*", estimate_id):
+        result.error(
+            "INVALID_ID_FORMAT",
+            "estimate_id",
+            "expected uppercase letters, digits, and hyphens, starting with a letter",
+        )
+    _string(data.get("case_id"), "case_id", result)
     for key in ("input_language", "output_language", "locale"):
         _string(data.get(key), key, result)
 
@@ -923,7 +993,7 @@ def validate_estimate(
             result.error("INVALID_EVIDENCE_LEVEL", f"{path}.kind", "unknown evidence level")
         _check_refs(measure.get("evidence_ids"), evidence, f"{path}.evidence_ids", result)
         if measure.get("kind") == "measured":
-            for ref in measure.get("evidence_ids") or []:
+            for ref in _as_list(measure.get("evidence_ids")):
                 if isinstance(ref, str) and ref in evidence and not evidence[ref].get("verified"):
                     result.warn(
                         "UNVERIFIED_MEASUREMENT",
@@ -942,6 +1012,8 @@ def validate_estimate(
             issue = result.warn if not is_final else result.error
             issue("UNRESOLVED_HOURS", f"{path}.hours", "cognitive hours are unresolved")
         else:
+            if hours < 0:
+                result.error("NEGATIVE_HOURS", f"{path}.hours", "cognitive hours must not be negative")
             cognitive_total += hours
         _check_refs(activity.get("evidence_ids"), evidence, f"{path}.evidence_ids", result)
         _check_refs(
@@ -950,6 +1022,12 @@ def validate_estimate(
     declared_cognitive = _finite_decimal(
         cognitive.get("total_hours"), "cognitive_effort.total_hours", result, nullable=True
     )
+    if declared_cognitive is not None and declared_cognitive < 0:
+        result.error(
+            "NEGATIVE_HOURS",
+            "cognitive_effort.total_hours",
+            "cognitive total must not be negative",
+        )
     if cognitive_unresolved:
         result.warn(
             "TOTALS_INCOMPLETE",
@@ -1010,7 +1088,8 @@ def validate_estimate(
                 result.error("NEGATIVE_HOURS", path, "hours must not be negative")
             base_sum += base
             contingency_sum += contingency_hours
-            category_sums[category] = category_sums.get(category, Decimal(0)) + base
+            if isinstance(category, str):
+                category_sums[category] = category_sums.get(category, Decimal(0)) + base
         if category == "reuse_verification" and not item.get("reuse_of"):
             result.warn(
                 "REUSE_WITHOUT_REFERENCE",
@@ -1060,9 +1139,7 @@ def validate_estimate(
 
     # --- contingency ---------------------------------------------------------
     risk_sum = Decimal(0)
-    excluded_categories = set(
-        (policy_obj.get("contingency_policy") or {}).get("excluded_categories") or []
-    )
+    excluded_categories = set(_as_list(contingency_policy.get("excluded_categories")))
     work_item_ids = set(work_items)
     for risk_id, risk in risks.items():
         path = f"contingency.risk_factors.{risk_id}"
@@ -1082,7 +1159,7 @@ def validate_estimate(
             )
         _check_refs(risk.get("related_requirements"), requirements, f"{path}.related_requirements", result)
         _check_refs(risk.get("related_work_items"), work_items, f"{path}.related_work_items", result)
-        related = risk.get("related_work_items") or []
+        related = _as_list(risk.get("related_work_items"))
         if isinstance(related, list) and any(ref in work_item_ids for ref in related):
             if not risk.get("overlap_justification"):
                 result.warn(
@@ -1109,7 +1186,6 @@ def validate_estimate(
             result,
             code="CONTINGENCY_ALLOCATION_MISMATCH",
         )
-        contingency_policy = policy_obj.get("contingency_policy") or {}
         if contingency_policy.get("mode") == "none" and risk_sum != 0:
             result.error(
                 "CONTINGENCY_NOT_ALLOWED",
@@ -1132,6 +1208,24 @@ def validate_estimate(
                     "contingency.hours",
                     f"buffer rate {rate:.4f} is below policy min_rate {min_rate}",
                 )
+            if contingency_policy.get("mode") == "fixed_rate":
+                fixed_rate = _policy_decimal(contingency_policy, "default_rate")
+                if fixed_rate is None:
+                    result.error(
+                        "UNRESOLVED_CONTINGENCY_RATE",
+                        "contingency.hours",
+                        "fixed_rate mode needs a default_rate",
+                    )
+                else:
+                    expected = (base_sum * fixed_rate).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                    if risk_sum != expected:
+                        result.error(
+                            "CONTINGENCY_FIXED_RATE_MISMATCH",
+                            "contingency.hours",
+                            f"fixed_rate mode expects {expected} but risk factors total {risk_sum}",
+                        )
 
     # --- total effort --------------------------------------------------------
     total_effort = _object(data.get("total_effort"), "total_effort", result) or {}
@@ -1154,17 +1248,17 @@ def validate_estimate(
     reuse_covered: set[str] = set()
     for item in work_items.values():
         category = item.get("category")
-        for ref in item.get("related_requirements") or []:
+        for ref in _as_list(item.get("related_requirements")):
             if isinstance(ref, str) and category not in ANALYSIS_ONLY_CATEGORIES:
                 covered.add(ref)
         if category == "reuse_verification":
-            for ref in item.get("related_requirements") or []:
+            for ref in _as_list(item.get("related_requirements")):
                 if isinstance(ref, str):
                     reuse_covered.add(ref)
     for work_item_id, work_item in work_items.items():
         if work_item.get("category") != "implementation":
             continue
-        for ref in work_item.get("related_requirements") or []:
+        for ref in _as_list(work_item.get("related_requirements")):
             if ref in reuse_covered:
                 result.error(
                     "IMPLEMENTATION_FOR_REUSED_FEATURE",
@@ -1173,7 +1267,7 @@ def validate_estimate(
                 )
     for scope_id, item in scope.items():
         action = item.get("action")
-        refs = [ref for ref in (item.get("requirement_ids") or []) if isinstance(ref, str)]
+        refs = [ref for ref in _as_list(item.get("requirement_ids")) if isinstance(ref, str)]
         if action in ("reuse_no_change", "config_only", "operation_only", "investigation_only"):
             covered.update(refs)
         if action == "reuse_no_change":
@@ -1186,7 +1280,7 @@ def validate_estimate(
                     )
     excluded_requirements: set[str] = set()
     for exclusion in exclusions.values():
-        for ref in exclusion.get("requirement_ids") or []:
+        for ref in _as_list(exclusion.get("requirement_ids")):
             if isinstance(ref, str):
                 excluded_requirements.add(ref)
     for requirement_id, requirement in requirements.items():
@@ -1209,20 +1303,27 @@ def validate_estimate(
     selected_profile = data.get("developer_profile")
     if selected_profile not in DEVELOPER_PROFILES:
         result.error("INVALID_PROFILE", "developer_profile", f"unknown profile: {selected_profile!r}")
-    if selected_profile not in {entry.get("profile") for entry in profiles.values()}:
+    profile_names = {
+        entry.get("profile")
+        for entry in profiles.values()
+        if isinstance(entry.get("profile"), str)
+    }
+    if selected_profile not in profile_names:
         result.error(
             "MISSING_PROFILE_ENTRY",
             "developer_profiles",
             f"selected profile {selected_profile!r} has no entry",
         )
-    policy_multipliers = policy_obj.get("developer_profile_multipliers") or {}
+    policy_multipliers = profile_multipliers
     for profile_id, entry in profiles.items():
         path = f"developer_profiles.{profile_id}"
         multiplier = _finite_decimal(entry.get("multiplier"), f"{path}.multiplier", result, nullable=False)
         if multiplier is not None and multiplier <= 0:
             result.error("INVALID_MULTIPLIER", f"{path}.multiplier", "multiplier must be positive")
         profile_name = entry.get("profile")
-        policy_multiplier = policy_multipliers.get(profile_name)
+        policy_multiplier = (
+            policy_multipliers.get(profile_name) if isinstance(profile_name, str) else None
+        )
         if multiplier is not None and isinstance(policy_multiplier, str) and DECIMAL_RE.fullmatch(policy_multiplier):
             if multiplier != Decimal(policy_multiplier):
                 result.warn(

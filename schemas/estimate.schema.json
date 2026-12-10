@@ -143,7 +143,7 @@
           }
         },
         "total_hours": {
-          "$ref": "#/$defs/decimal"
+          "$ref": "#/$defs/decimalOrNull"
         }
       }
     },
@@ -170,7 +170,7 @@
       ],
       "properties": {
         "hours": {
-          "$ref": "#/$defs/decimal"
+          "$ref": "#/$defs/decimalOrNull"
         },
         "by_category": {
           "type": "object",
@@ -189,7 +189,7 @@
       ],
       "properties": {
         "hours": {
-          "$ref": "#/$defs/decimal"
+          "$ref": "#/$defs/decimalOrNull"
         },
         "risk_factors": {
           "type": "array",
@@ -207,7 +207,7 @@
       ],
       "properties": {
         "hours": {
-          "$ref": "#/$defs/decimal"
+          "$ref": "#/$defs/decimalOrNull"
         }
       }
     },
@@ -316,7 +316,7 @@
           ]
         },
         "score": {
-          "$ref": "#/$defs/decimal"
+          "$ref": "#/$defs/decimalOrNull"
         },
         "rationale": {
           "type": "string",

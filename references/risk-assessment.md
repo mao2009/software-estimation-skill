@@ -66,7 +66,7 @@ The buffer is not a place to hide:
 | `high` | Likely or expensive; affects scope, safety, or delivery |
 | `critical` | Could invalidate the estimate or block delivery |
 
-Severity informs review attention. It does not multiply hours automatically; the policy may define severity weights for reporting, but the estimate records explicit additional hours.
+Severity informs review attention. It does not multiply hours automatically; the policy may define severity weights for reporting, but the estimate records explicit additional hours. In `fixed_rate` mode the risk-factor total must equal `default_rate` times base effort, rounded to two decimal places; severity weights remain informational.
 
 ## Double-counting checks
 

@@ -61,7 +61,7 @@ The estimate declares a `request_kind`: `maintenance`, `incident`, `enhancement`
 Billing rules:
 
 - `included_only`: included hours are not billed; no excess is billed.
-- `excess_hourly`: hours beyond the included amount are billed at the overtime rate, or the normal rate if the overtime rate is `null`.
+- `excess_hourly`: hours beyond the included amount are billed at the overtime rate. The overtime rate is required; `null` is an unresolved setting, and a draft computation that falls back to the normal rate emits an explicit warning.
 - `all_hourly`: all hours are billed at the normal rate.
 
 Minimum charge:

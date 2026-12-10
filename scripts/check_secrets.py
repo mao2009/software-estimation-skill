@@ -26,9 +26,10 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 
 ALLOW_MARKERS = ("EXAMPLE", "example", "not-a-real", "REDACTED", "redacted", "placeholder", "PLACEHOLDER")
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".pytest_cache", ".venv", "venv"}
-TEXT_SUFFIXES = {
-    "", ".md", ".json", ".py", ".yml", ".yaml", ".txt", ".toml", ".cfg", ".ini",
-    ".sh", ".js", ".ts", ".css", ".html", ".xml", ".csv",
+BINARY_SUFFIXES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".pdf", ".zip",
+    ".gz", ".tar", ".whl", ".so", ".dll", ".exe", ".bin", ".pyc", ".woff",
+    ".woff2", ".ttf", ".otf", ".mp3", ".mp4", ".mov", ".sqlite", ".db",
 }
 MAX_BYTES = 2_000_000
 
@@ -37,7 +38,7 @@ def iter_text_files(root: Path):
     for path in root.rglob("*"):
         if any(part in SKIP_DIRS for part in path.parts):
             continue
-        if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
+        if not path.is_file() or path.suffix.lower() in BINARY_SUFFIXES:
             continue
         try:
             if path.stat().st_size > MAX_BYTES:
@@ -50,11 +51,16 @@ def iter_text_files(root: Path):
 def scan_text(text: str, display_path: str) -> list[dict[str, object]]:
     findings: list[dict[str, object]] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
-        if any(marker in line for marker in ALLOW_MARKERS):
-            continue
         for name, pattern in PATTERNS:
-            if pattern.search(line):
-                findings.append({"pattern": name, "path": display_path, "line": line_number})
+            match = pattern.search(line)
+            if match is None:
+                continue
+            # Ignore only when the candidate token itself is an explicit
+            # placeholder, never merely because the surrounding line mentions
+            # "example".
+            if any(marker in match.group(0) for marker in ALLOW_MARKERS):
+                continue
+            findings.append({"pattern": name, "path": display_path, "line": line_number})
     return findings
 
 

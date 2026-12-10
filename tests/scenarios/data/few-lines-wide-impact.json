@@ -3,7 +3,18 @@
   "description": "A small diff with a large comprehension and impact-analysis share.",
   "recompute_effort": true,
   "recompute_pricing": true,
-  "patches": [],
+  "patches": [
+    {
+      "op": "replace",
+      "path": "/work_items/5/base_hours",
+      "value": "9.00"
+    },
+    {
+      "op": "replace",
+      "path": "/work_items/7/base_hours",
+      "value": "2.00"
+    }
+  ],
   "expected": {
     "valid": true,
     "classification": "chargeable",

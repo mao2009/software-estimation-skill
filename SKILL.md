@@ -92,7 +92,7 @@ Classify the request kind (`maintenance`, `incident`, `enhancement`, `undetermin
 
 ## Phase 8 - Estimate validation
 
-Validate the breakdown sum, buffer sum, total effort, rounded hours, gross amount, minimum charge, subtotal before and after rounding, tax, total, per-requirement totals, maintenance decision, internal/customer consistency, double counting, missing requirements, and unresolved items.
+Validate the breakdown sum, buffer sum, total effort, rounded hours, gross amount, minimum charge, subtotal before and after rounding, tax, total, per-requirement coverage, maintenance decision, double counting, missing requirements, and unresolved items. Internal/customer consistency is checked with the checklist in `templates/internal-estimate.md`; the deterministic validator covers the structured estimate.
 
 Run the bundled validator:
 

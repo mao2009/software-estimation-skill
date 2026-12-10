@@ -397,6 +397,121 @@ class EstimateValidationTests(unittest.TestCase):
         estimate["subtotal"] = None
         self.assertIn("UNRESOLVED_TOTAL", error_codes(validate(estimate)))
 
+    def test_invalid_rounding_in_policy_does_not_crash_estimate(self) -> None:
+        policy = policy_copy()
+        policy["rounding_increment"] = "0"
+        result = validate(policy=policy)
+        self.assertIn("INVALID_ROUNDING", error_codes(result))
+
+    def test_malformed_policy_types_do_not_crash_estimate(self) -> None:
+        policy = policy_copy()
+        policy["contingency_policy"] = "oops"
+        policy["maintenance_policy"] = "oops"
+        policy["developer_profile_multipliers"] = "oops"
+        result = validate(policy=policy)
+        self.assertIn("NOT_OBJECT", error_codes(result))
+
+    def test_malformed_estimate_members_do_not_crash(self) -> None:
+        estimate = estimate_copy()
+        estimate["work_items"][0]["category"] = []
+        estimate["work_items"][0]["related_requirements"] = 5
+        estimate["complexity_assessment"]["measures"][0]["evidence_ids"] = 5
+        estimate["developer_profiles"][0]["profile"] = []
+        estimate["requirements"][0]["acceptance_criteria"] = "not-a-list"
+        result = validate(estimate)
+        self.assertIn("NOT_ARRAY", error_codes(result))
+
+    def test_implementation_for_reused_feature(self) -> None:
+        estimate = estimate_copy()
+        estimate["work_items"].append(
+            {
+                "id": "WI-099",
+                "category": "implementation",
+                "title": "Re-implement a reused feature",
+                "related_requirements": ["REQ-004"],
+                "base_hours": "1.00",
+                "contingency_hours": "0",
+                "rationale": "Invalid on purpose.",
+            }
+        )
+        self.assertIn("IMPLEMENTATION_FOR_REUSED_FEATURE", error_codes(validate(estimate)))
+
+    def test_missing_reuse_verification(self) -> None:
+        estimate = estimate_copy()
+        for item in estimate["work_items"]:
+            if item["id"] == "WI-014":
+                item["category"] = "documentation"
+        self.assertIn("MISSING_REUSE_VERIFICATION", error_codes(validate(estimate)))
+
+    def test_reuse_without_reference_warns(self) -> None:
+        estimate = estimate_copy()
+        for item in estimate["work_items"]:
+            if item["id"] == "WI-014":
+                item.pop("reuse_of", None)
+        result = validate(estimate)
+        self.assertIn("REUSE_WITHOUT_REFERENCE", {issue.code for issue in result.warnings})
+
+    def test_unresolved_requirement_without_question(self) -> None:
+        estimate = estimate_copy()
+        estimate["requirements"].append(
+            {
+                "id": "REQ-099",
+                "title": "Unresolved and unlinked",
+                "status": "unresolved",
+                "acceptance_criteria": ["TBD"],
+            }
+        )
+        self.assertIn("UNRESOLVED_REQUIREMENT_NOT_RAISED", error_codes(validate(estimate)))
+
+    def test_missing_category_total(self) -> None:
+        estimate = estimate_copy()
+        del estimate["base_effort"]["by_category"]["implementation"]
+        self.assertIn("MISSING_CATEGORY_TOTAL", error_codes(validate(estimate)))
+
+    def test_contingency_not_allowed_when_policy_disables_it(self) -> None:
+        policy = policy_copy()
+        policy["contingency_policy"]["mode"] = "none"
+        self.assertIn("CONTINGENCY_NOT_ALLOWED", error_codes(validate(policy=policy)))
+
+    def test_fixed_rate_mismatch(self) -> None:
+        policy = policy_copy()
+        policy["contingency_policy"]["mode"] = "fixed_rate"
+        policy["contingency_policy"]["default_rate"] = "0.10"
+        self.assertIn("CONTINGENCY_FIXED_RATE_MISMATCH", error_codes(validate(policy=policy)))
+
+    def test_profile_multiplier_mismatch_warns(self) -> None:
+        estimate = estimate_copy()
+        for entry in estimate["developer_profiles"]:
+            if entry["profile"] == "standard_professional":
+                entry["multiplier"] = "1.10"
+        result = validate(estimate)
+        self.assertIn("PROFILE_MULTIPLIER_MISMATCH", {issue.code for issue in result.warnings})
+
+    def test_unverified_measurement_warns(self) -> None:
+        estimate = estimate_copy()
+        for item in estimate["evidence"]:
+            if item["id"] == "EV-008":
+                item["verified"] = False
+        result = validate(estimate)
+        self.assertIn("UNVERIFIED_MEASUREMENT", {issue.code for issue in result.warnings})
+
+    def test_no_acceptance_criteria_warns(self) -> None:
+        estimate = estimate_copy()
+        estimate["requirements"][0]["acceptance_criteria"] = []
+        result = validate(estimate)
+        self.assertIn("NO_ACCEPTANCE_CRITERIA", {issue.code for issue in result.warnings})
+
+    def test_negative_cognitive_hours(self) -> None:
+        estimate = estimate_copy()
+        estimate["cognitive_effort"]["activities"][0]["hours"] = "-3.00"
+        estimate["cognitive_effort"]["total_hours"] = "17.00"
+        self.assertIn("NEGATIVE_HOURS", error_codes(validate(estimate)))
+
+    def test_overtime_rate_required_for_excess_billing(self) -> None:
+        policy = policy_copy()
+        policy["maintenance_policy"]["overtime_hourly_rate"] = None
+        self.assertIn("UNRESOLVED_OVERTIME_RATE", error_codes(ve.validate_policy(policy, schema_path=None)))
+
 
 class SchemaTests(unittest.TestCase):
     @unittest.skipUnless(
@@ -408,6 +523,28 @@ class SchemaTests(unittest.TestCase):
         estimate_result = validate()
         self.assertTrue(policy_result.ok, msg=[str(issue) for issue in policy_result.errors])
         self.assertTrue(estimate_result.ok, msg=[str(issue) for issue in estimate_result.errors])
+
+    @unittest.skipUnless(
+        __import__("importlib").util.find_spec("jsonschema") is not None,
+        "optional dependency jsonschema is not installed",
+    )
+    def test_unresolved_draft_conforms_to_schema(self) -> None:
+        estimate = estimate_copy()
+        estimate["status"] = "draft"
+        estimate["work_items"][0]["base_hours"] = None
+        estimate["work_items"][0]["unresolved_reason"] = "Not measured yet."
+        estimate["base_effort"]["hours"] = None
+        estimate["contingency"]["hours"] = None
+        estimate["total_effort"]["hours"] = None
+        estimate["billing"]["rounded_hours"] = None
+        estimate["billing"]["gross_amount"] = None
+        estimate["subtotal"] = None
+        estimate["tax"] = None
+        estimate["total"] = None
+        estimate["maintenance_decision"]["chargeable_hours"] = None
+        result = ve.validate_estimate(estimate, policy_copy())
+        schema_errors = [issue for issue in result.errors if issue.code == "SCHEMA"]
+        self.assertEqual(schema_errors, [], msg=[str(issue) for issue in schema_errors])
 
 
 if __name__ == "__main__":

@@ -48,6 +48,51 @@
         "unresolved_reason": "The customer has not chosen a format.",
         "rationale": "Kept unresolved instead of assuming zero."
       }
+    },
+    {
+      "op": "replace",
+      "path": "/base_effort/hours",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/contingency/hours",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/total_effort/hours",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/billing/rounded_hours",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/billing/gross_amount",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/subtotal",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/tax",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/total",
+      "value": null
+    },
+    {
+      "op": "replace",
+      "path": "/maintenance_decision/chargeable_hours",
+      "value": null
     }
   ],
   "expected": {
